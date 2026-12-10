@@ -10,6 +10,7 @@ description: "编排 AIHOT 资讯与 GitHub Trending 仓库数据，刷新单文
 本 Skill 是单文件离线 HTML 每日简报的总装编排层：把 AIHOT 资讯、GitHub Trending 仓库、页面数据契约、分类排序、校验与交付串成固定流程。
 
 - 只改数据，不改页面：日常更新只替换 `#brief-data`、`#trending-data` 两个 `<script type="application/json">` 节点内的 JSON。
+- 页面有手机版与电脑版两份，数据必须同步写入，选用规则见 2.1。
 - 不重复实现子 Skill 的抓取规则；接口参数、DOM 选择器、浏览器操作以对应子 Skill 为准。
 - 数据必须来自实时接口或实时页面；无法确认的字段直接省略，禁止虚构链接、Star、Fork、License、功能承诺或榜单。
 - 页面保持离线可用：不新增外部 CDN、字体、脚本、图片或网络请求。
@@ -26,7 +27,8 @@ daily-brief-sync/
 │   ├── validation-checklist.md  # 静态校验、浏览器校验、交付记录
 │   └── dependencies.md          # 依赖项目来源、版本、许可与同步方式
 ├── assets/
-│   └── 每日简报.html             # 简报页面本体：结构、样式、渲染逻辑与两个 JSON 节点
+│   ├── 每日简报.html             # 手机版页面本体：窄屏优先
+│   └── 每日简报-电脑版.html       # 电脑版页面本体：宽屏优先，与手机版同契约同脚本
 └── skills/
     ├── aihot/                   # 外部开源项目，原样副本
     ├── github-trending-digest/   # 本项目自建
@@ -41,6 +43,23 @@ daily-brief-sync/
 
 依赖项目的仓库地址、版本、许可与服务条款边界见 [references/dependencies.md](references/dependencies.md)。
 
+### 2.1 页面版本与选用优先级
+
+`assets/` 下有两份页面，**数据契约、脚本逻辑、`window.IntelHub` 接口完全一致**，只有布局、配色与卡片结构不同：
+
+| 版本 | 文件 | 适用场景 | 优先规则 |
+|---|---|---|---|
+| 手机版 | `assets/每日简报.html` | 手机、窄屏、聊天内预览、竖屏截图 | 视口宽度 < 1024px 时优先看这一份 |
+| 电脑版 | `assets/每日简报-电脑版.html` | 桌面浏览器、宽屏、大屏投屏 | 视口宽度 ≥ 1024px 时优先看这一份 |
+
+选用与维护规则：
+
+1. 先判断用户要在什么设备上看：手机或窄屏给手机版，电脑或宽屏给电脑版；不确定时默认给电脑版，并同时说明手机版路径。
+2. 两份文件必须写入**同一份 JSON**（`#brief-data` 与 `#trending-data` 完全相同），不允许只更新其中一份。
+3. 只改数据时，两份都只替换 JSON；改页面结构、样式、渲染函数或事件时，两份都要改，并各自重新校验。
+4. 电脑版不是手机版的放大版：它是独立的桌面布局（顶部应用栏、宽容器、三列卡片网格），配色与手机版相近但不同，不要把手机版样式直接搬过去。
+5. 交付时按设备给出对应文件；两份都更新时，把两个路径都写清楚。
+
 读取顺序与优先级：
 
 1. 执行前按顺序重读 `aihot` → `github-trending-digest` → `browser-use-automation` 的 `SKILL.md`。
@@ -52,25 +71,25 @@ daily-brief-sync/
 
 输入：
 
-- 项目目录中最新的 `每日简报.html`。
-- 项目目录没有时，把本 Skill 的 `assets/每日简报.html` 复制到项目目录作为起点；其中的页面结构、样式与渲染逻辑是唯一模板，现有数据会被本次更新覆盖。
+- 项目目录中最新的 `每日简报.html` 与 `每日简报-电脑版.html`；两份都要处理，缺哪份就从 `assets/` 复制同名文件补上。
+- 项目目录没有时，把本 Skill 的 `assets/每日简报.html` 与 `assets/每日简报-电脑版.html` 复制到项目目录作为起点；其中的页面结构、样式与渲染逻辑是唯一模板，现有数据会被本次更新覆盖。
 - 用户指定的资讯条数、仓库条数、语言或周期；未指定时沿用页面现有配置与当前默认数量。
 
-不要把 `每日简报界面*.html`、`*.backup-*.html`、`每日简报-Skill打包.zip`、`legacy-prompts/`、上传附件或临时脚本当成模板，它们是历史版本、备份或素材。
+不要把 `每日简报界面*.html`、`*.backup-*.html`、`每日简报-Skill打包.zip`、`legacy-prompts/`、上传附件或临时脚本当成模板，它们是历史版本、备份或素材。`每日简报-电脑版.html` 是正式模板，不是备份，不要跳过。
 
 输出：
 
-- 就地更新的 `每日简报.html`，唯一交付文件。
-- 备份 `.brief-backups/YYYYMMDD-HHMMSS-每日简报.html`，并向 `.brief-backups/CHANGELOG.md` 追加时间、变更范围、数据条数与异常项。
-- 交付时只展示最新 HTML，不展示备份与中间文件。
+- 就地更新的 `每日简报.html` 与 `每日简报-电脑版.html`，两份的 JSON 内容必须一致。
+- 备份 `.brief-backups/YYYYMMDD-HHMMSS-每日简报.html` 与 `.brief-backups/YYYYMMDD-HHMMSS-每日简报-电脑版.html`，并向 `.brief-backups/CHANGELOG.md` 追加时间、变更范围、数据条数与异常项。
+- 交付时按设备展示对应版本，不展示备份与中间文件。
 
 ## 4. 标准流程
 
 ### 4.1 预检与备份
 
-1. 定位最新 `每日简报.html`（项目目录没有时从 `assets/每日简报.html` 复制）；确认不是上传附件、历史备份或临时脚本。
+1. 定位最新的 `每日简报.html` 与 `每日简报-电脑版.html`（项目目录没有时从 `assets/` 复制同名文件）；确认不是上传附件、历史备份或临时脚本。
 2. 读页面顶部「AI AGENT DATA UPDATE GUIDE」与两个 JSON 节点上方的「数据契约」注释；页面注释与 [references/data-contract.md](references/data-contract.md) 冲突时以页面注释为准。
-3. 覆盖写回前把上一版复制到 `.brief-backups/YYYYMMDD-HHMMSS-每日简报.html`，并追加 CHANGELOG。
+3. 覆盖写回前把两份上一版分别复制到 `.brief-backups/YYYYMMDD-HHMMSS-每日简报.html` 与 `.brief-backups/YYYYMMDD-HHMMSS-每日简报-电脑版.html`，并追加 CHANGELOG。
 4. 确认清理边界：只删除项目目录中已被新版替代的旧生成 HTML；不删备份、附件、脚本、压缩包与非 HTML 源文件。
 
 ### 4.2 读取数据契约
@@ -108,28 +127,30 @@ daily-brief-sync/
 ### 4.5 写回 HTML
 
 1. 只替换两个 `<script type="application/json">` 节点内的 JSON；写回前用 `JSON.parse` 校验。
-2. JSON 文本中不得出现 `</script`（大小写不敏感）；出现时写成 `<\/script`，否则页面会被截断。
-3. 保持原文件的缩进与字段顺序风格（2 空格），不要整文件重排或重写 HTML。
-4. 不改动导航、Tab、周期按钮、话题筛选、CSS class、卡片结构、事件监听与 `window.IntelHub` 接口。
-5. 同步更新时间：`date`、`sources`、`updatedAt`，以及 `meta.updatedAt`、`meta.boardUpdatedAt[lang][period]`、条目 `collectedAt`；时间以本次抓取时刻为准。
-6. 写回前复核：URL 去重、分组键完整、周期数组与 `meta.periods` 对应、空周期没有被误填。
+2. **手机版与电脑版写入同一份 JSON**：先在一份里完成替换与校验，再把这两段 JSON 原样搬到另一份，保证两份内容逐字符一致。
+3. JSON 文本中不得出现 `</script`（大小写不敏感）；出现时写成 `<\/script`，否则页面会被截断。
+4. 保持原文件的缩进与字段顺序风格（2 空格），不要整文件重排或重写 HTML。
+5. 不改动导航、Tab、周期按钮、话题筛选、CSS class、卡片结构、事件监听与 `window.IntelHub` 接口；两份页面的这些部分各自独立，不要互相覆盖。
+6. 同步更新时间：`date`、`sources`、`updatedAt`，以及 `meta.updatedAt`、`meta.boardUpdatedAt[lang][period]`、条目 `collectedAt`；时间以本次抓取时刻为准。
+7. 写回前复核：URL 去重、分组键完整、周期数组与 `meta.periods` 对应、空周期没有被误填。
 
 ### 4.6 静态校验
 
-按 [references/validation-checklist.md](references/validation-checklist.md) 第 1 节逐项执行；任一项不通过先修 JSON，再继续。
+按 [references/validation-checklist.md](references/validation-checklist.md) 第 1 节逐项执行，两份文件都要过一遍；任一项不通过先修 JSON，再继续。
 
 ### 4.7 浏览器校验
 
 1. 按 `browser-use-automation` Skill 打开本地最终 HTML（`file://` 绝对路径），不绕过渲染直接交付文件文本。
 2. 校验时在地址后加 `?debug=1`：结构错误会额外显示字段路径（如 `boards.en.daily[0].rank`）。
-3. AI 简报 Tab：卡片数量、Top5 顺序、分组标签、来源与时间正常显示。
-4. GitHub Tab：中文/英文切换、日/周/月周期切换、话题筛选、空年榜禁用态、卡片锚点可点击。
-5. 桌面与移动窄屏：无横向溢出、卡片不变形、长标题与长摘要正常换行；当前会话不支持视口模拟时，至少在桌面视口检查溢出，并在交付说明中注明未做窄屏验证。
-6. 读控制台：无脚本错误、无「格式异常」或空模块提示；发现问题先修 JSON 或契约适配，不通过删功能掩盖。
+3. 校验哪一份：用户明确说了设备就只校验对应版本；两份都更新时，手机版与电脑版各至少打开一次，重点看电脑版宽屏与手机版窄屏。
+4. AI 简报 Tab：卡片数量、Top5 顺序、分组标签、来源与时间正常显示。
+5. GitHub Tab：中文/英文切换、日/周/月周期切换、话题筛选、空年榜禁用态、卡片锚点可点击。
+6. 桌面与移动窄屏：无横向溢出、卡片不变形、长标题与长摘要正常换行；当前会话不支持视口模拟时，至少在桌面视口检查溢出，并在交付说明中注明未做窄屏验证。
+7. 读控制台：无脚本错误、无「格式异常」或空模块提示；发现问题先修 JSON 或契约适配，不通过删功能掩盖。
 
 ### 4.8 交付与清理
 
-1. 浏览器校验通过后交付最新 `每日简报.html`。
+1. 浏览器校验通过后交付对应版本的 HTML；两份都更新时两个路径都要给出。
 2. 交付说明列出：简报条数与三组分布、Top5 条数、GitHub 各语言各周期条数、未采集或不可用周期、抓取时间、备份位置、缺项与失败信源。
 3. 校验通过后才清理已被新版替代的旧生成 HTML；备份、附件与素材保留。
 
@@ -163,4 +184,5 @@ daily-brief-sync/
 - 新增资讯分组：先确认页面已有标签配色与渲染分支；没有则记为架构变更，不直接改 UI。
 - 新增 GitHub 周期：只在 `meta.periods` 追加配置，并为 `boards.zh[新周期]`、`boards.en[新周期]` 提供数组；缺省按空榜处理。
 - 新增语言分组：先核对 `boards` 契约、切换按钮与渲染逻辑；未支持的分组不写游离 JSON。
+- 手机版与电脑版是两份独立页面：改布局、配色或卡片结构时两份都要改，并各自跑一遍校验；只改数据时两份写入同一份 JSON。
 - 桌面端布局调整不得破坏移动端；响应式检查同时覆盖窄屏与宽屏。

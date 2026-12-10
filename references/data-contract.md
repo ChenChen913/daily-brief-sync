@@ -2,6 +2,14 @@
 
 本文件是编排层速查。权威来源是页面自身：文件顶部「AI AGENT DATA UPDATE GUIDE」注释，以及 `#brief-data`、`#trending-data` 两个节点正上方的「数据契约」注释。页面注释与本文件冲突时以页面注释为准。
 
+## 0. 适用页面
+
+手机版 `assets/每日简报.html` 与电脑版 `assets/每日简报-电脑版.html` **共用本契约**：节点 id、字段、占位值、周期配置、运行时接口完全一致，差别只在布局与样式。
+
+- 写入时两份文件必须放入同一份 JSON，逐字符一致。
+- 选用哪一份交付见 SKILL.md 第 2.1 节：窄屏看手机版，宽屏看电脑版。
+- 契约变更时两份页面都要跟着改。
+
 ## 1. 写入边界
 
 - 只替换两个节点内的 JSON：`<script id="brief-data" type="application/json">`、`<script id="trending-data" type="application/json">`。
