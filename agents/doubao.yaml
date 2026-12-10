@@ -1,0 +1,6 @@
+interface:
+  display_name: "每日简报同步"
+  short_description: "刷新 AIHOT 资讯与 GitHub Trending 榜单并校验离线 HTML"
+  default_prompt: "使用 $daily-brief-sync 更新每日简报 HTML，填充最新 AI 资讯和 GitHub 热门仓库。"
+policy:
+  allow_implicit_invocation: true
